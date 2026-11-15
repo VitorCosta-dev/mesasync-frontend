@@ -1,4 +1,4 @@
-import * as itemPedidoModel from '../models/itempedidoModel.js';
+import * as itemPedidoModel from '../models/itemPedidoModel.js';
 
 const statusPermitidos = [
   'PENDENTE',
