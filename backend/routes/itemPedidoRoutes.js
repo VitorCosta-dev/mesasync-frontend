@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { autenticar } from '../middlewares/auth.js';
 import {
   criar,
   listarPorComanda,
@@ -9,6 +10,7 @@ import {
 
 const router = Router();
 
+router.use(autenticar);
 router.post('/', criar);
 router.get('/comanda/:comandaId', listarPorComanda);
 router.get('/:id', buscarPorId);

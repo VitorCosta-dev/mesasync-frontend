@@ -1,6 +1,5 @@
 import jwt from 'jsonwebtoken';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'chave_secreta_mesasync_2024';
+import JWT_SECRET from '../config/jwt.js';
 
 export function autenticar(req, res, next) {
     const authHeader = req.headers.authorization;

@@ -80,7 +80,7 @@ export async function alterarStatus(id, status_comanda) {
   const { rows } = await pool.query(
     `
       UPDATE comanda
-      SET status_comanda = $1
+      SET status_comanda = $1, fechado_em = CURRENT_TIMESTAMP
       WHERE id_comanda = $2
       RETURNING ${camposRetorno}
     `,

@@ -1,8 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import * as usuarioModel from '../models/usuarioModel.js';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'chave_secreta_mesasync_2024';
+import JWT_SECRET from '../config/jwt.js';
 
 export async function login(req, res) {
     const { login_usuario, senha_usuario } = req.body;

@@ -1,19 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import PageShell, { SearchIcon, brl } from "../../components/PageShell";
-
-// Dados de exemplo. Troque pela chamada à API (GET /produtos) quando ligar o back.
-// Campos vindos do banco: nome, preco, categoria, ativo.
-// "ingredientes" ainda não existe na tabela produto: combinar com quem cuida do banco.
-const PRODUTOS = [
-  { id: 1, nome: "Hambúrguer Clássico", preco: 35.9, categoria: "Prato principal", descricao: "Pão brioche, blend bovino 160 g, queijo prato, alface, tomate, maionese da casa", disponivel: true },
-  { id: 2, nome: "Risoto de Cogumelos", preco: 48.0, categoria: "Prato principal", descricao: "Arroz arbóreo, cogumelos frescos, parmesão, vinho branco, manteiga", disponivel: true },
-  { id: 3, nome: "Salmão Grelhado", preco: 62.5, categoria: "Prato principal", descricao: "Salmão, legumes assados, purê de batata-doce, molho de limão siciliano", disponivel: false },
-  { id: 4, nome: "Batata Rústica", preco: 22.0, categoria: "Entrada", descricao: "Batata com casca, alecrim, alho, sal grosso", disponivel: true },
-  { id: 5, nome: "Bruschetta Caprese", preco: 26.0, categoria: "Entrada", descricao: "Pão italiano, tomate, muçarela de búfala, manjericão, azeite", disponivel: true },
-  { id: 6, nome: "Suco de Laranja", preco: 12.0, categoria: "Bebida", descricao: "Laranja espremida na hora", disponivel: true },
-  { id: 7, nome: "Limonada Suíça", preco: 14.0, categoria: "Bebida", descricao: "Limão, leite condensado, gelo", disponivel: false },
-  { id: 8, nome: "Petit Gâteau", preco: 24.0, categoria: "Sobremesa", descricao: "Chocolate meio amargo, manteiga, ovos, sorvete de creme", disponivel: true },
-];
+import { apiRequest } from "../../lib/api";
 
 function StatusBadge({ disponivel }) {
   return disponivel ? (
@@ -30,9 +17,40 @@ function StatusBadge({ disponivel }) {
 }
 
 export default function EmentaDigital() {
-  const [produtos] = useState(PRODUTOS);
+  const [produtos, setProdutos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
   const [categoria, setCategoria] = useState("Todas");
+
+  const carregarProdutos = useCallback(async () => {
+    setCarregando(true);
+    setErro("");
+
+    try {
+      const resposta = await apiRequest("/produtos");
+      if (!Array.isArray(resposta)) {
+        throw new Error("A API retornou uma lista de produtos inválida.");
+      }
+
+      setProdutos(resposta.map((produto) => ({
+        id: produto.id_produto,
+        nome: produto.nome_produto,
+        preco: Number(produto.preco_produto),
+        categoria: produto.categoria_produto || "Sem categoria",
+        descricao: produto.descricao_produto || "Descrição não informada.",
+        disponivel: Boolean(produto.disponivel),
+      })));
+    } catch (requestError) {
+      setErro(requestError.message || "Não foi possível carregar o cardápio.");
+    } finally {
+      setCarregando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    carregarProdutos();
+  }, [carregarProdutos]);
 
   const categorias = useMemo(
     () => ["Todas", ...new Set(produtos.map((p) => p.categoria))],
@@ -94,19 +112,33 @@ export default function EmentaDigital() {
         })}
       </div>
 
-      <p className="mt-6 text-sm text-[#6b7280]" aria-live="polite">
-        {filtrados.length} {filtrados.length === 1 ? "item" : "itens"}
-      </p>
+      {carregando && (
+        <p className="mt-6 text-sm text-[#6b7280]" role="status">Carregando cardápio...</p>
+      )}
 
-      {/* lista */}
-      {filtrados.length === 0 ? (
+      {erro && (
+        <div className="mt-6 rounded-2xl border border-[#f3c6b7] bg-[#fff4ef] p-5 text-sm text-[#9b341c]" role="alert">
+          <p>{erro}</p>
+          <button type="button" onClick={carregarProdutos} className="mt-3 font-bold underline">
+            Tentar novamente
+          </button>
+        </div>
+      )}
+
+      {!carregando && !erro && (
+        <p className="mt-6 text-sm text-[#6b7280]" aria-live="polite">
+          {filtrados.length} {filtrados.length === 1 ? "item" : "itens"}
+        </p>
+      )}
+
+      {!carregando && !erro && filtrados.length === 0 ? (
         <div className="mt-4 rounded-2xl border border-dashed border-[#e5e7eb] bg-[#f7f8f8] px-6 py-14 text-center">
           <p className="text-lg font-bold">Nada encontrado</p>
           <p className="mt-1 text-sm text-[#6b7280]">
             Tente outro nome ou volte para a categoria Todas.
           </p>
         </div>
-      ) : (
+      ) : !carregando && !erro ? (
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtrados.map((p) => (
             <li
@@ -142,7 +174,7 @@ export default function EmentaDigital() {
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
     </PageShell>
   );
 }
