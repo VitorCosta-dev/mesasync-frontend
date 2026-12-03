@@ -1,4 +1,6 @@
 import React from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../lib/auth";
 
 export const brl = (valor) =>
   Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -31,6 +33,9 @@ export function Eyebrow({ children }) {
 }
 
 export default function PageShell({ eyebrow, title, accent, subtitle, children }) {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#f6f8f8] font-sans text-[#1a1d29]">
       {/* círculos decorativos, como no login */}
@@ -38,14 +43,39 @@ export default function PageShell({ eyebrow, title, accent, subtitle, children }
       <div className="pointer-events-none absolute -right-52 -top-24 h-[640px] w-[640px] rounded-full border-[44px] border-[#fdece5]" />
 
       <div className="relative mx-auto max-w-6xl px-5 py-8 sm:px-8">
-        <header className="mb-8 flex items-center justify-between">
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <span className="text-2xl font-extrabold tracking-tight">
             <span className="text-[#1f7a8c]">Mesa</span>
             <span className="text-[#ff5722]">Sync</span>
           </span>
-          <span className="hidden text-[11px] font-bold uppercase tracking-[0.22em] text-[#6b7280] sm:block">
-            Simples do início ao fim
-          </span>
+          <nav className="flex flex-wrap items-center gap-2" aria-label="Navegação principal">
+            <NavLink
+              to="/ementa"
+              className={({ isActive }) =>
+                `rounded-full px-4 py-2 text-sm font-semibold ${isActive ? "bg-[#e3f1ef] text-[#1f7a8c]" : "text-[#6b7280] hover:bg-white"}`
+              }
+            >
+              Ementa
+            </NavLink>
+            <NavLink
+              to="/caixa"
+              className={({ isActive }) =>
+                `rounded-full px-4 py-2 text-sm font-semibold ${isActive ? "bg-[#e3f1ef] text-[#1f7a8c]" : "text-[#6b7280] hover:bg-white"}`
+              }
+            >
+              Histórico de caixa
+            </NavLink>
+            <button
+              type="button"
+              onClick={() => {
+                signOut();
+                navigate("/login", { replace: true });
+              }}
+              className="rounded-full border border-[#e5e7eb] px-4 py-2 text-sm font-semibold text-[#6b7280] hover:border-[#ff5722]/40 hover:text-[#ff5722]"
+            >
+              Sair
+            </button>
+          </nav>
         </header>
 
         <main className="rounded-[28px] bg-white p-6 shadow-[0_24px_60px_-24px_rgba(26,29,41,0.18)] sm:p-10">

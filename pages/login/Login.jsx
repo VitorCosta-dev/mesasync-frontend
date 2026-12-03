@@ -1,13 +1,35 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowRight, UtensilsCrossed, ChefHat, Soup } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Card } from '../../components/ui/card';
+import { useAuth } from '../../lib/auth';
 
 export default function Login() {
   const [show, setShow] = useState(false);
-  const [message, setMessage] = useState('');
+  const [login, setLogin] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError('');
+    setIsSubmitting(true);
+
+    try {
+      await signIn(login.trim(), password);
+      navigate('/ementa', { replace: true });
+    } catch (requestError) {
+      setError(requestError.message || 'Não foi possível entrar. Tente novamente.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <main className="page">
@@ -39,20 +61,25 @@ export default function Login() {
           <h1>Que bom ter<br />você <em>de volta.</em></h1>
           <p className="intro">Entre na sua conta para começar a organizar suas comandas.</p>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setMessage('A integração com o sistema será feita em uma próxima etapa.');
-            }}
-          >
-            <Label htmlFor="email">E-mail</Label>
-            <Input id="email" type="email" placeholder="seuemail@exemplo.com" autoComplete="username" required />
+          <form onSubmit={handleSubmit}>
+            <Label htmlFor="login">E-mail ou usuário</Label>
+            <Input
+              id="login"
+              type="text"
+              value={login}
+              onChange={(event) => setLogin(event.target.value)}
+              placeholder="seuemail@exemplo.com"
+              autoComplete="username"
+              required
+            />
 
             <Label htmlFor="password">Senha</Label>
             <div className="password">
               <Input
                 id="password"
                 type={show ? 'text' : 'password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
                 placeholder="Digite sua senha"
                 autoComplete="current-password"
                 required
@@ -68,12 +95,12 @@ export default function Login() {
               </Button>
             </div>
 
-            <Button className="submit" type="submit">
-              <span>Entrar</span>
-              <ArrowRight size={19} />
+            <Button className="submit" type="submit" disabled={isSubmitting}>
+              <span>{isSubmitting ? 'Entrando...' : 'Entrar'}</span>
+              {!isSubmitting && <ArrowRight size={19} />}
             </Button>
 
-            {message && <p className="message" role="status">{message}</p>}
+            {error && <p className="message" role="alert">{error}</p>}
           </form>
 
           <div className="card-bottom"><span className="dot" /> SEU RESTAURANTE EM SINTONIA</div>
